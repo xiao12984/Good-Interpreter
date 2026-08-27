@@ -25,6 +25,11 @@ public sealed class CaptionOverlayForm : Form
     /// </summary>
     private const int DefaultOverlayHeight = 360;
 
+    /// <summary>
+    /// 浮窗只保留最近的字幕记录，完整会议记录仍由后端保存并用于导出和总结。
+    /// </summary>
+    private const int MaxVisibleSubtitleRecords = 50;
+
     private const int WmNcHitTest = 0x0084;
     private const int WmSetRedraw = 0x000B;
     private const int WmNcLeftButtonDown = 0x00A1;
@@ -84,6 +89,17 @@ public sealed class CaptionOverlayForm : Form
 
     private readonly List<SubtitleRecord> _subtitleRecords = new List<SubtitleRecord>();
     private readonly List<AudioDeviceInfo> _currentAudioDevices = new List<AudioDeviceInfo>();
+
+    /// <summary>
+    /// 保护后台字幕批次，避免每条实时字词都单独排入 UI 消息队列。
+    /// </summary>
+    private readonly object _captionUpdateLock = new object();
+
+    /// <summary>
+    /// 等待 UI 线程处理的字幕；最终结果全部保留，中间结果只保留最新一条。
+    /// </summary>
+    private readonly List<CaptionMessage> _pendingCaptionMessages = new List<CaptionMessage>();
+
     private SubtitleRecord? _currentRecord;
     private string _activeSessionId = string.Empty;
     private string _selectedDeviceId = string.Empty;
@@ -94,6 +110,11 @@ public sealed class CaptionOverlayForm : Form
     /// 标记右键菜单是否正在显示，避免实时字幕重绘与菜单消息循环争抢 UI 线程。
     /// </summary>
     private bool _isContextMenuOpen;
+
+    /// <summary>
+    /// 标记是否已有字幕批次等待 UI 线程处理，确保后台最多只投递一个界面回调。
+    /// </summary>
+    private bool _isCaptionUpdateScheduled;
     private int _isAudioSendInProgress;
     private float _fontScale = 1.0f;
     private Font? _metaFont;
@@ -519,7 +540,10 @@ public sealed class CaptionOverlayForm : Form
     {
         try
         {
-            StopTranslationAsync().GetAwaiter().GetResult();
+            // 窗口关闭时不能在 UI 线程同步等待异步 WebSocket 握手，否则续体回到 UI 线程时会互相等待。
+            _audioCaptureService.Stop();
+            _translationService.RequestStop();
+            _isTranslationRunning = false;
         }
         catch (Exception ex)
         {
@@ -575,15 +599,78 @@ public sealed class CaptionOverlayForm : Form
             return;
         }
 
-        if (InvokeRequired)
+        bool shouldScheduleUpdate;
+        lock (_captionUpdateLock)
         {
-            BeginInvoke(new Action<CaptionMessage>(HandleCaptionReceived), message);
+            // 中间字幕会逐字更新，只保留最新状态；最终字幕必须按顺序保留，避免丢失完整句子。
+            if (!message.IsFinal &&
+                _pendingCaptionMessages.Count > 0 &&
+                !_pendingCaptionMessages[^1].IsFinal)
+            {
+                _pendingCaptionMessages[^1] = message;
+            }
+            else
+            {
+                _pendingCaptionMessages.Add(message);
+            }
+
+            shouldScheduleUpdate = !_isCaptionUpdateScheduled;
+            _isCaptionUpdateScheduled = true;
+        }
+
+        if (!shouldScheduleUpdate)
+        {
             return;
         }
 
+        try
+        {
+            BeginInvoke(new Action(ProcessPendingCaptions));
+        }
+        catch (InvalidOperationException)
+        {
+            // 窗口句柄可能正好在后台消息到达时销毁，关闭路径直接丢弃待显示内容。
+            lock (_captionUpdateLock)
+            {
+                _pendingCaptionMessages.Clear();
+                _isCaptionUpdateScheduled = false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 在 UI 线程一次处理一批字幕，并在批次结束后只重绘一次字幕框。
+    /// </summary>
+    private void ProcessPendingCaptions()
+    {
+        List<CaptionMessage> pendingMessages;
+        lock (_captionUpdateLock)
+        {
+            pendingMessages = new List<CaptionMessage>(_pendingCaptionMessages);
+            _pendingCaptionMessages.Clear();
+            _isCaptionUpdateScheduled = false;
+        }
+
+        bool hasChanged = false;
+        foreach (CaptionMessage message in pendingMessages)
+        {
+            hasChanged |= ApplyCaptionMessage(message);
+        }
+
+        if (hasChanged)
+        {
+            RenderSubtitles();
+        }
+    }
+
+    /// <summary>
+    /// 把一条字幕消息合并到浮窗显示状态，返回界面内容是否发生变化。
+    /// </summary>
+    private bool ApplyCaptionMessage(CaptionMessage message)
+    {
         if (!ShouldAcceptCaption(message))
         {
-            return;
+            return false;
         }
 
         SubtitleRecord record = new SubtitleRecord
@@ -601,6 +688,11 @@ public sealed class CaptionOverlayForm : Form
             if (!IsDuplicateLastRecord(record))
             {
                 _subtitleRecords.Add(record);
+                if (_subtitleRecords.Count > MaxVisibleSubtitleRecords)
+                {
+                    // 浮窗只承担即时查看，超出上限的完整历史继续保存在后端。
+                    _subtitleRecords.RemoveRange(0, _subtitleRecords.Count - MaxVisibleSubtitleRecords);
+                }
             }
 
             _currentRecord = null;
@@ -610,7 +702,7 @@ public sealed class CaptionOverlayForm : Form
             _currentRecord = record;
         }
 
-        RenderSubtitles();
+        return true;
     }
 
     /// <summary>

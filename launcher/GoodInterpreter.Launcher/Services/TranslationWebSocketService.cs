@@ -109,6 +109,23 @@ public sealed class TranslationWebSocketService : IDisposable
     }
 
     /// <summary>
+    /// 窗口关闭时立即取消接收并中止连接，不等待 WebSocket 关闭握手占用 UI 线程。
+    /// </summary>
+    public void RequestStop()
+    {
+        _cancellationTokenSource?.Cancel();
+
+        try
+        {
+            _webSocket?.Abort();
+        }
+        catch (ObjectDisposedException)
+        {
+            // 连接可能已由正常停止流程释放，关闭窗口时无需重复处理。
+        }
+    }
+
+    /// <summary>
     /// 停止翻译会话并关闭 WebSocket。
     /// </summary>
     public async Task StopAsync()

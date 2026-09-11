@@ -52,12 +52,7 @@ class VolcengineService:
     
     async def build_headers(self, connect_id: str) -> Headers:
         """Build WebSocket connection headers."""
-        return Headers({
-            "X-Api-App-Key": self.config.volcengine.app_key,
-            "X-Api-Access-Key": self.config.volcengine.access_key,
-            "X-Api-Resource-Id": self.config.volcengine.resource_id,
-            "X-Api-Connect-Id": connect_id,
-        })
+        return Headers(self.config.volcengine.build_headers(connect_id))
     
     def _create_ssl_context(self) -> ssl.SSLContext:
         """Create SSL context (with cert verification disabled for macOS)."""

@@ -144,10 +144,10 @@ public sealed class MainForm : MaterialForm
         Label configTitle = CreateSectionTitle("配置");
         configTitle.Location = new Point(18, 18);
 
-        Label appIdLabel = CreateInputLabel("火山 App Key", 18, 58);
+        Label appIdLabel = CreateInputLabel("火山 API Key / App ID", 18, 58);
         _appIdTextBox = CreateInputBox(18, 84, false);
 
-        Label accessKeyLabel = CreateInputLabel("火山 Access Key", 18, 132);
+        Label accessKeyLabel = CreateInputLabel("Access Key（旧版可选）", 18, 132);
         _accessKeyTextBox = CreateInputBox(18, 158, true);
 
         // 普通用户分步操作，避免保存配置和启动服务混在一个按钮里。
@@ -274,13 +274,19 @@ public sealed class MainForm : MaterialForm
     private void LoadEnvValues()
     {
         Dictionary<string, string> values = _launcherService.EnvFileService.LoadValues();
+        bool loadedApiKey = false;
 
-        if (values.TryGetValue("VOLC_APP_ID", out string? appId))
+        if (values.TryGetValue("VOLC_API_KEY", out string? apiKey) && !string.IsNullOrWhiteSpace(apiKey))
+        {
+            _appIdTextBox.Text = apiKey;
+            loadedApiKey = true;
+        }
+        else if (values.TryGetValue("VOLC_APP_ID", out string? appId))
         {
             _appIdTextBox.Text = appId;
         }
 
-        if (values.TryGetValue("VOLC_ACCESS_KEY", out string? accessKey))
+        if (!loadedApiKey && values.TryGetValue("VOLC_ACCESS_KEY", out string? accessKey))
         {
             _accessKeyTextBox.Text = accessKey;
         }
@@ -291,10 +297,10 @@ public sealed class MainForm : MaterialForm
     /// </summary>
     private bool SaveConfig()
     {
-        if (string.IsNullOrWhiteSpace(_appIdTextBox.Text) || string.IsNullOrWhiteSpace(_accessKeyTextBox.Text))
+        if (string.IsNullOrWhiteSpace(_appIdTextBox.Text))
         {
             // 密钥为空时不写入 .env，避免生成看似有效但无法连接火山 AST 的配置。
-            AppendLog("请先填写 App Key 和 Access Key。");
+            AppendLog("请先填写 API Key，或填写 App ID + Access Key。");
             SetStepState("保存配置", StepState.Warning);
             return false;
         }

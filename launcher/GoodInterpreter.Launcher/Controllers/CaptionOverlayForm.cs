@@ -471,7 +471,7 @@ public sealed class CaptionOverlayForm : Form
     {
         if (!PortUtils.IsListening(LauncherConstants.BackendPort) && !_launcherService.StartBackend())
         {
-            SetStatusText("请先保存火山 App Key 和 Access Key。");
+            SetStatusText("请先保存火山 API Key，或 App ID + Access Key。");
             return;
         }
 
@@ -499,10 +499,7 @@ public sealed class CaptionOverlayForm : Form
             _activeSessionId = string.Empty;
             await _translationService.StartAsync(mode, CancellationToken.None);
 
-            if (mode == AudioInputMode.Microphone)
-            {
-                await _translationService.SendAudioAsync(PcmAudioConverter.CreateStreamingWavHeader());
-            }
+            await _translationService.SendAudioAsync(PcmAudioConverter.CreateStreamingWavHeader());
 
             _audioCaptureService.Start(mode, selectedDevice.Id);
             _isTranslationRunning = true;

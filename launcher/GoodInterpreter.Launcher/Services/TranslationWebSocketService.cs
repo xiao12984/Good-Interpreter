@@ -78,7 +78,7 @@ public sealed class TranslationWebSocketService : IDisposable
         StatusChanged?.Invoke("正在连接翻译服务...");
         await _webSocket.ConnectAsync(_webSocketUri, _cancellationTokenSource.Token);
 
-        string audioFormat = mode == AudioInputMode.Microphone ? "wav" : "pcm";
+        string audioFormat = "wav";
         await SendJsonAsync(new
         {
             type = "start",
@@ -92,7 +92,7 @@ public sealed class TranslationWebSocketService : IDisposable
     }
 
     /// <summary>
-    /// 发送一段音频；麦克风模式下调用方会先发送 WAV 头。
+    /// 发送一段音频；开始会话后调用方会先发送 WAV 头。
     /// </summary>
     public Task SendAudioAsync(byte[] audioBytes)
     {

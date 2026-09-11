@@ -56,7 +56,7 @@ public sealed class EnvFileService
     /// <summary>
     /// 保存火山引擎密钥和服务端口，自动保持前端代理需要的 3100 端口。
     /// </summary>
-    public void SaveVolcengineSettings(string appId, string accessKey)
+    public void SaveVolcengineSettings(string apiKeyOrAppId, string accessKey)
     {
         Dictionary<string, string> values = LoadValues();
         string openAiKey = values.TryGetValue("OPENAI_API_KEY", out string? existingOpenAiKey)
@@ -65,12 +65,16 @@ public sealed class EnvFileService
         string resourceId = values.TryGetValue("VOLC_RESOURCE_ID", out string? existingResourceId)
             ? existingResourceId
             : "volc.service_type.10053";
+        string primaryKey = apiKeyOrAppId.Trim();
+        string legacyAccessKey = accessKey.Trim();
+        bool useLegacyAuth = !string.IsNullOrWhiteSpace(legacyAccessKey);
 
         string content = string.Join(Environment.NewLine, new[]
         {
             "# Volcengine API Credentials",
-            $"VOLC_APP_ID={appId.Trim()}",
-            $"VOLC_ACCESS_KEY={accessKey.Trim()}",
+            $"VOLC_API_KEY={(useLegacyAuth ? string.Empty : primaryKey)}",
+            $"VOLC_APP_ID={(useLegacyAuth ? primaryKey : string.Empty)}",
+            $"VOLC_ACCESS_KEY={legacyAccessKey}",
             string.Empty,
             "# Optional OpenAI key, only used when clicking meeting summary",
             $"OPENAI_API_KEY={openAiKey}",
@@ -98,7 +102,8 @@ public sealed class EnvFileService
     {
         Dictionary<string, string> values = LoadValues();
 
-        return IsRealValue(values, "VOLC_APP_ID") && IsRealValue(values, "VOLC_ACCESS_KEY");
+        return IsRealValue(values, "VOLC_API_KEY") ||
+            (IsRealValue(values, "VOLC_APP_ID") && IsRealValue(values, "VOLC_ACCESS_KEY"));
     }
 
     /// <summary>

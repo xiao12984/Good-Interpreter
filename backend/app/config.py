@@ -54,9 +54,26 @@ load_dotenv(dotenv_path=get_env_file_path())
 class VolcengineConfig:
     """Volcengine AST API configuration."""
     ws_url: str = "wss://openspeech.bytedance.com/api/v4/ast/v2/translate"
+    api_key: str = ""
     app_key: str = ""
     access_key: str = ""
     resource_id: str = "volc.service_type.10053"
+
+    def build_headers(self, connect_id: str) -> dict[str, str]:
+        """Build AST WebSocket auth headers for the new and legacy consoles."""
+        api_key = self.api_key.strip()
+        headers = {
+            "X-Api-Resource-Id": self.resource_id,
+            "X-Api-Connect-Id": connect_id,
+        }
+
+        if api_key:
+            headers["X-Api-Key"] = api_key
+            return headers
+
+        headers["X-Api-App-Id"] = self.app_key.strip()
+        headers["X-Api-Access-Key"] = self.access_key.strip()
+        return headers
 
 
 @dataclass
@@ -105,6 +122,7 @@ def load_config() -> Config:
     """Load configuration from environment variables."""
     
     volcengine = VolcengineConfig(
+        api_key=os.getenv("VOLC_API_KEY", ""),
         app_key=os.getenv("VOLC_APP_ID", ""),
         access_key=os.getenv("VOLC_ACCESS_KEY", ""),
         resource_id=os.getenv("VOLC_RESOURCE_ID", "volc.service_type.10053"),
@@ -127,9 +145,14 @@ def load_config() -> Config:
 def validate_config(config: Config) -> bool:
     """Validate configuration and check required values."""
     
-    if not config.volcengine.app_key or not config.volcengine.access_key:
-        logging.error("[ERROR] VOLC_APP_ID or VOLC_ACCESS_KEY is not set!")
+    has_api_key = bool(config.volcengine.api_key.strip())
+    has_legacy_auth = bool(config.volcengine.app_key.strip() and config.volcengine.access_key.strip())
+
+    if not has_api_key and not has_legacy_auth:
+        logging.error("[ERROR] VOLC_API_KEY or VOLC_APP_ID/VOLC_ACCESS_KEY is not set!")
         logging.error("Please add them to your .env file:")
+        logging.error("  VOLC_API_KEY=your_api_key")
+        logging.error("or legacy credentials:")
         logging.error("  VOLC_APP_ID=your_app_id")
         logging.error("  VOLC_ACCESS_KEY=your_access_key")
         return False

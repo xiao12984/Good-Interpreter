@@ -30,6 +30,7 @@ from common.events_pb2 import Type
 @dataclass
 class Config:
     ws_url: str
+    api_key: str
     app_key: str
     access_key: str
     resource_id: str
@@ -136,13 +137,17 @@ async def receive_message(ws) -> TranslateResponseData:
 
 async def build_http_headers(conf: Config, conn_id: str) -> Headers:
     """Build WebSocket connection headers from config"""
-    headers = Headers({
-        "X-Api-App-Key": conf.app_key,
-        "X-Api-Access-Key": conf.access_key,
+    api_key = conf.api_key.strip()
+    headers = {
         "X-Api-Resource-Id": conf.resource_id,
         "X-Api-Connect-Id": conn_id
-    })
-    return headers
+    }
+    if api_key:
+        headers["X-Api-Key"] = api_key
+    else:
+        headers["X-Api-App-Id"] = conf.app_key.strip()
+        headers["X-Api-Access-Key"] = conf.access_key.strip()
+    return Headers(headers)
 
 async def translate_v4(conf: Config,audio_path: str, n: int, out_dir: str = "output"):
     """Main translation function"""
@@ -273,9 +278,10 @@ async def translate_v4(conf: Config,audio_path: str, n: int, out_dir: str = "out
 # Example usage
 async def main():
     conf = Config(ws_url="wss://openspeech.bytedance.com/api/v4/ast/v2/translate",
-                   app_key="2705156243",
-                   access_key="G3YqcRoIW1QzV_wykhec-y-tJVTknJnG",
-                  resource_id="volc.service_type.10053")
+                   api_key=os.getenv("VOLC_API_KEY", ""),
+                   app_key=os.getenv("VOLC_APP_ID", ""),
+                   access_key=os.getenv("VOLC_ACCESS_KEY", ""),
+                   resource_id=os.getenv("VOLC_RESOURCE_ID", "volc.service_type.10053"))
     start = time.time()
     task = asyncio.create_task(translate_v4(conf, "test_audio.wav", 1))
     

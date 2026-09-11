@@ -34,8 +34,9 @@ backend/
 后端默认从 `backend/.env` 读取配置。默认端口是 `3100`。
 
 ```env
-VOLC_APP_ID=your_app_id
-VOLC_ACCESS_KEY=your_access_key
+VOLC_API_KEY=your_api_key
+VOLC_APP_ID=
+VOLC_ACCESS_KEY=
 VOLC_RESOURCE_ID=volc.service_type.10053
 
 OPENAI_API_KEY=sk-your_api_key
@@ -78,10 +79,7 @@ python -m app.main
 }
 ```
 
-`audioFormat` 可选值：
-
-- `wav`：麦克风流，前端或 Launcher 会先发送流式 WAV 头
-- `pcm`：系统音频，直接发送 16k 单声道 16-bit PCM
+`audioFormat` 固定传 `wav`。前端或 Launcher 会先发送流式 WAV 头，后续音频统一为 16k 单声道 16-bit PCM。
 
 ### 发送音频
 

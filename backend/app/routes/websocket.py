@@ -271,11 +271,9 @@ async def websocket_handler(request: web.Request) -> web.WebSocketResponse:
             if msg.type == aiohttp.WSMsgType.TEXT:
                 data = json.loads(msg.data)
                 msg_type = data.get("type")
-                
+
                 if msg_type == "start":
-                    source_format = data.get("audioFormat", "wav")
-                    if source_format not in ("wav", "pcm"):
-                        source_format = "wav"
+                    source_format = "wav"
 
                     logging.info(f"[AST] Starting bidirectional translation: zh <-> en, audio={source_format}")
                     

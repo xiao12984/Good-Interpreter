@@ -252,9 +252,7 @@ export function useAudioRecorder({
 
             isRecordingRef.current = true;
             setIsRecording(true);
-            if (audioInputMode === 'microphone') {
-                onAudioData(arrayBufferToBase64(createStreamingWavHeader()), audioInputMode);
-            }
+            onAudioData(arrayBufferToBase64(createStreamingWavHeader()), audioInputMode);
 
             // Start volume visualization
             if (onVolumeChange) {

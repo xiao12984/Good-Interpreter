@@ -69,7 +69,7 @@ public sealed class LauncherService
 
         if (!_envFileService.HasValidVolcengineKeys())
         {
-            LogReceived?.Invoke("请先填写并保存火山引擎 App Key 和 Access Key。");
+            LogReceived?.Invoke("请先填写并保存火山引擎 API Key，或 App ID + Access Key。");
             return false;
         }
 

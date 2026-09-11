@@ -39,7 +39,7 @@ public static class PcmAudioConverter
     }
 
     /// <summary>
-    /// 生成流式 WAV 头，麦克风模式发送给 AST 以匹配后端 wav 协议。
+    /// 生成流式 WAV 头，发送给 AST 以匹配后端 wav 协议。
     /// </summary>
     public static byte[] CreateStreamingWavHeader()
     {

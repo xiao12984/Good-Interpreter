@@ -199,7 +199,7 @@ export function useWebSocket({
                     type: 'start',
                     sourceLanguage: languagesRef.current.source,
                     targetLanguage: languagesRef.current.target,
-                    audioFormat: audioInputMode === 'system' ? 'pcm' : 'wav',
+                    audioFormat: 'wav',
                 })
             );
         };
@@ -329,7 +329,6 @@ export function useWebSocket({
         pendingAudioRef.current = appendPendingAudioChunk(
             pendingAudioRef.current,
             base64Data,
-            audioInputModeRef.current
         );
     }, []);
 

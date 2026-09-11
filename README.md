@@ -64,7 +64,7 @@ Good-Interpreter/
 
 - Node.js 20.19 或更高版本
 - Python 3.9 或更高版本
-- 火山引擎 AST App ID、Access Key
+- 火山引擎 AST API Key，或旧版 App ID、Access Key
 - 可选：OpenAI API Key，用于会议总结
 - 可选：.NET 8 SDK、PyInstaller、Inno Setup 6，用于打包 Windows 安装包
 
@@ -73,8 +73,9 @@ Good-Interpreter/
 后端默认端口是 `3100`。源码运行和安装版都优先读取 `backend/.env`。
 
 ```env
-VOLC_APP_ID=your_app_id
-VOLC_ACCESS_KEY=your_access_key
+VOLC_API_KEY=your_api_key
+VOLC_APP_ID=
+VOLC_ACCESS_KEY=
 VOLC_RESOURCE_ID=volc.service_type.10053
 
 OPENAI_API_KEY=sk-your_api_key

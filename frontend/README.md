@@ -86,12 +86,7 @@ http://localhost:3100
 
 ## 音频格式
 
-WebSocket `start` 会根据音频来源发送 `audioFormat`：
-
-- 麦克风：`wav`
-- 系统音频：`pcm`
-
-前端会把输入统一转换成 16k 单声道 16-bit PCM。麦克风模式会额外先发送流式 WAV 头；系统音频模式不会发送 WAV 头。
+WebSocket `start` 固定发送 `audioFormat: "wav"`。前端会先发送流式 WAV 头，再把输入统一转换成 16k 单声道 16-bit PCM。
 
 ## 字幕合并
 

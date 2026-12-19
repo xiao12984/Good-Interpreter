@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">译见</string>
+    <string name="capture_service_running">离线字幕运行中</string>
+    <string name="capture_service_desc">正在本机识别和翻译</string>
+    <string name="action_stop">停止</string>
+    <string name="channel_capture_name">Audio Capture Service</string>
+    <string name="channel_capture_desc">Notifications for ongoing internal audio capture</string>
+    <string name="channel_error_name">Audio Translation Alerts</string>
+    <string name="channel_error_desc">Alerts for translation and capture errors</string>
+    <string name="tile_label">离线同传</string>
+</resources>
